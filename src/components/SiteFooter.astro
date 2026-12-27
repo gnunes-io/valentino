@@ -2,6 +2,8 @@
 import { SECTIONS } from '../scripts/sections';
 import { SOCIAL } from '../scripts/social';
 
+const AUTHOR = 'Gabriel Nunes';
+
 const NOTES = [
 	{ family: 'Saída', notes: 'Bergamota e frutas roxas' },
 	{ family: 'Corpo', notes: 'Lavanda, violeta e flor de íris' },
@@ -51,7 +53,13 @@ const NOTES = [
 	</div>
 
 	<div class="bottom">
-		<p>© {new Date().getFullYear()} Valentino</p>
+		<div class="credit">
+			<p><strong>Desenvolvido por {AUTHOR}</strong></p>
+			<p>
+				Projeto de estudo e portfólio, sem fins comerciais e sem vínculo com a Valentino. Marcas e imagens pertencem
+				aos seus respectivos titulares.
+			</p>
+		</div>
 		<a class="top" href="#perfume">Voltar ao início</a>
 	</div>
 </footer>
@@ -162,19 +170,35 @@ const NOTES = [
 		align-items: center;
 		justify-content: space-between;
 		flex-wrap: wrap;
-		gap: 12px 24px;
+		gap: 20px 32px;
 		padding: 20px 0 28px;
 		border-top: 1px solid rgb(205 180 255 / 0.18);
 	}
 
-	.bottom p,
-	.top {
+	.credit {
+		flex: 1 1 280px;
+		max-width: 62ch;
+	}
+
+	.credit p {
 		margin: 0;
-		white-space: nowrap;
+		color: #c3b3dd;
+		text-wrap: pretty;
+	}
+
+	.credit strong {
+		font-weight: 500;
+		color: var(--light);
+	}
+
+	.credit p + p {
+		margin-top: 4px;
+		font-size: 14px;
 	}
 
 	/* Botão secundário do design system: retangular, caixa-alta espaçada. */
 	.top {
+		white-space: nowrap;
 		padding: 13px 20px;
 		border: 1px solid currentColor;
 		font-size: 13px;
