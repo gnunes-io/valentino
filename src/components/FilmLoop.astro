@@ -112,8 +112,10 @@ const films = Object.keys(files)
 		let visible = false;
 		let started = false;
 		let handedOver = false;
-		// Com movimento reduzido, começa parado em um quadro do filme: tocar é escolha da pessoa.
-		let paused = matchMedia('(prefers-reduced-motion: reduce)').matches;
+		// Os filmes sempre começam sozinhos; só o botão os pausa.
+		let paused = false;
+		// O navegador recusou o início automático (economia de bateria no celular).
+		let blocked = false;
 
 		/** Filme que vem depois do que está em `video`. */
 		const after = (video: HTMLVideoElement) =>
@@ -127,14 +129,14 @@ const films = Object.keys(files)
 		}
 
 		function sync() {
-			toggle.classList.toggle('-paused', paused);
-			toggle.setAttribute('aria-label', paused ? 'Reproduzir vídeos' : 'Pausar vídeos');
+			const stopped = paused || blocked;
+			toggle.classList.toggle('-paused', stopped);
+			toggle.setAttribute('aria-label', stopped ? 'Reproduzir vídeos' : 'Pausar vídeos');
 			if (!started) return;
-			// O play pode ser recusado (economia de bateria): o botão passa a refletir isso.
-			if (visible && !paused) {
+			if (visible && !stopped) {
 				front.play().catch((error: DOMException) => {
 					if (error.name !== 'NotAllowedError') return;
-					paused = true;
+					blocked = true;
 					sync();
 				});
 			} else {
@@ -147,7 +149,6 @@ const films = Object.keys(files)
 			if (started) return;
 			started = true;
 			load(front, films[0]);
-			if (paused) front.currentTime = 3;
 			front.classList.add('-on');
 			sync();
 		}
@@ -181,6 +182,8 @@ const films = Object.keys(files)
 				if (video.duration - video.currentTime <= OVERLAP) next();
 			});
 			video.addEventListener('ended', () => video === front && next());
+			// Em rede lenta o primeiro play pode se perder: tenta de novo quando há filme para tocar.
+			video.addEventListener('canplay', () => video === front && video.paused && !video.ended && sync());
 			// Só adianta o próximo filme quando o atual já está tocando.
 			video.addEventListener('playing', () => video === front && !back.src && load(back, after(front)));
 			// Um filme que não carrega sai da lista e o seguinte ocupa o lugar dele.
@@ -195,12 +198,23 @@ const films = Object.keys(files)
 		}
 
 		toggle.addEventListener('click', () => {
-			paused = !paused;
+			if (blocked) blocked = false;
+			else paused = !paused;
 			sync();
 		});
 
+		// Recusado o início automático, o primeiro toque em qualquer lugar da página libera os filmes.
+		for (const gesture of ['touchend', 'click', 'keydown']) {
+			document.addEventListener(gesture, (e) => {
+				if (!blocked || toggle.contains(e.target as Node)) return;
+				blocked = false;
+				sync();
+			});
+		}
+
 		new IntersectionObserver(([entry]) => entry.isIntersecting && start(), {
-			rootMargin: '100% 0px',
+			// Longe o bastante para o filme já estar pronto quando a faixa aparece.
+			rootMargin: '300% 0px',
 		}).observe(section);
 		new IntersectionObserver(([entry]) => {
 			visible = entry.isIntersecting;
