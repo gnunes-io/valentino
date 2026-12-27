@@ -41,6 +41,8 @@ const COLUMNS = [
 ---
 
 <section class="colonnade" id="campanha" data-colonnade aria-label="Notas da fragrância">
+	{COLUMNS.map((_, i) => <span class="stop" data-stop style={`--i: ${i}`} />)}
+
 	<div class="stage" data-stage>
 		<div class="strip" role="tablist" aria-label="Famílias de notas">
 			{
@@ -348,11 +350,33 @@ const COLUMNS = [
 		outline-offset: 3px;
 	}
 
+	.stop {
+		display: none;
+	}
+
 	/* ---------- celular: a cena fica presa e a rolagem abre uma foto de cada vez ---------- */
 	@media (max-width: 860px) and (orientation: portrait), (max-height: 500px) and (orientation: landscape) {
+		:global(html) {
+			scroll-snap-type: y proximity;
+		}
+
 		.colonnade {
-			/* A tela parada mais 60svh de rolagem por foto. */
-			height: calc(100svh + 3 * 60svh);
+			--step: 80svh;
+			/* A maior altura da tela (barra do navegador recolhida) mais o caminho entre as três paradas. */
+			height: calc(100vh + 2 * var(--step));
+		}
+
+		/* Uma parada por foto: por mais rápido que seja o gesto, a rolagem não passa direto por elas. */
+		.stop {
+			position: absolute;
+			top: calc(var(--i) * var(--step));
+			left: 0;
+			display: block;
+			width: 1px;
+			height: 1px;
+			pointer-events: none;
+			scroll-snap-align: start;
+			scroll-snap-stop: always;
 		}
 
 		.stage {
@@ -446,6 +470,8 @@ const COLUMNS = [
 </style>
 
 <script>
+	/** Tempo mínimo de cada foto antes de a rolagem abrir a vizinha, em ms. */
+	const DWELL = 650;
 	const CAN_HOVER = matchMedia('(hover: hover) and (pointer: fine)').matches;
 
 	/** Muda de posição sem animar. */
@@ -476,6 +502,7 @@ const COLUMNS = [
 
 	function init(section: HTMLElement) {
 		const stage = section.querySelector<HTMLElement>('[data-stage]')!;
+		const stops = [...section.querySelectorAll<HTMLElement>('[data-stop]')];
 		const heads = [...section.querySelectorAll<HTMLElement>('[data-head]')];
 		const items = [...section.querySelectorAll<HTMLElement>('[data-col]')].map((col, i) => ({
 			col,
@@ -508,44 +535,89 @@ const COLUMNS = [
 			}
 		}
 
-		/** Rolagem disponível com a cena presa; 0 no desktop, onde quem abre é o mouse. */
-		const track = () => Math.max(0, section.offsetHeight - stage.offsetHeight);
+		/** No celular quem abre as fotos é a rolagem; no desktop, o mouse. */
+		const byScroll = () => stops[0].offsetParent !== null;
 
-		/** Foto que corresponde à posição da rolagem. */
+		/** Foto cuja parada está mais perto do topo da tela. */
 		function fromScroll() {
-			const range = track();
-			if (range < 1) return active ?? 0;
-			const p = -section.getBoundingClientRect().top / range;
-			return Math.min(n - 1, Math.max(0, Math.floor(p * n)));
+			if (!byScroll()) return active ?? 0;
+			const distances = stops.map((stop) => Math.abs(stop.getBoundingClientRect().top));
+			return distances.indexOf(Math.min(...distances));
 		}
 
 		/** Abre a foto; com a cena presa, leva a rolagem até ela para as duas não discordarem. */
 		function open(i: number) {
-			const range = track();
-			if (range < 1) return setActive(i);
+			if (!byScroll()) return setActive(i);
 			if (i === active) return;
 			scrollTo({
-				top: section.getBoundingClientRect().top + scrollY + (range * (i + 0.5)) / n,
+				top: stops[i].getBoundingClientRect().top + scrollY,
 				behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
 			});
 		}
 
+		let dwelling = 0;
+		/** Vai até a foto da rolagem passando sempre pela vizinha: do 3 para o 1, abre o 2 no caminho. */
+		function follow() {
+			if (dwelling || active === null) return;
+			const goal = fromScroll();
+			if (goal === active) return;
+			const { top, bottom } = stage.getBoundingClientRect();
+			if (bottom <= 0 || top >= innerHeight) return setActive(goal);
+			setActive(active + Math.sign(goal - active));
+			dwelling = window.setTimeout(() => {
+				dwelling = 0;
+				follow();
+			}, DWELL);
+		}
+
 		let queued = false;
 		function sync() {
-			if (queued || active === null) return;
+			if (queued) return;
 			queued = true;
 			requestAnimationFrame(() => {
 				queued = false;
-				setActive(fromScroll());
+				follow();
 			});
 		}
 		addEventListener('scroll', sync, { passive: true });
+
+		// O snap do navegador nem sempre segura um arremesso que vem de fora da seção.
+		// Aqui, a inércia do dedo que cruza uma parada termina nela; menu e toques não passam por isso.
+		const root = document.documentElement;
+		let coasting = false;
+		let lastY = scrollY;
+		let idle = 0;
+		function brake() {
+			const from = lastY;
+			const y = (lastY = scrollY);
+			clearTimeout(idle);
+			idle = window.setTimeout(() => (coasting = false), 200);
+			if (!coasting || !byScroll()) return;
+			const tops = stops.map((stop) => stop.getBoundingClientRect().top + y);
+			const crossed =
+				y > from
+					? tops.find((top) => from < top - 1 && y > top + 1)
+					: tops.reverse().find((top) => from > top + 1 && y < top - 1);
+			if (crossed === undefined) return;
+			coasting = false;
+			lastY = crossed;
+			// Travar a página por um instante é o que interrompe a inércia.
+			root.style.overflow = 'hidden';
+			scrollTo({ top: crossed, behavior: 'instant' });
+			setTimeout(() => (root.style.overflow = ''), 120);
+		}
+		addEventListener('scroll', brake, { passive: true });
+		addEventListener('touchstart', () => (coasting = false), { passive: true });
+		for (const end of ['touchend', 'touchcancel'] as const) {
+			addEventListener(end, (e) => (coasting = e.touches.length === 0), { passive: true });
+		}
+		addEventListener('click', () => (coasting = false), true);
 		addEventListener('resize', sync);
 
 		items.forEach(({ col, media, head }, i) => {
 			armReset(media);
 			armReset(head);
-			if (CAN_HOVER) col.addEventListener('pointerenter', () => track() < 1 && setActive(i));
+			if (CAN_HOVER) col.addEventListener('pointerenter', () => !byScroll() && setActive(i));
 			col.addEventListener('click', () => open(i));
 			col.addEventListener('focus', () => open(i));
 			col.addEventListener('keydown', (e) => {

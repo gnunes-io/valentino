@@ -204,6 +204,15 @@ import { SECTIONS } from '../scripts/sections';
 	const links = [...document.querySelectorAll<HTMLAnchorElement>('[data-header] nav a')];
 	const targets = links.map((link) => document.querySelector<HTMLElement>(link.hash)?.closest<HTMLElement>('section') ?? null);
 
+	const campaign = document.querySelector<HTMLElement>('[data-colonnade]');
+
+	/** No celular a campanha fica presa na tela e a barra cobriria a legenda da foto. */
+	function inCampaign() {
+		if (!campaign || campaign.offsetHeight < innerHeight * 1.5) return false;
+		const { top, bottom } = campaign.getBoundingClientRect();
+		return top <= 1 && bottom >= innerHeight - 1;
+	}
+
 	let last = scrollY;
 	let queued = false;
 	/** Depois de um salto por âncora, a barra não deve cobrir o destino. */
@@ -216,6 +225,9 @@ import { SECTIONS } from '../scripts/sections';
 		if (jumping || y < 80) {
 			header.classList.toggle('-hidden', jumping && y >= 80);
 			jumping = false;
+			last = y;
+		} else if (inCampaign()) {
+			header.classList.add('-hidden');
 			last = y;
 		} else if (Math.abs(y - last) > 6) {
 			// A distância se acumula entre quadros: rolagem lenta também conta.
