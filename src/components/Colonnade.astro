@@ -356,7 +356,8 @@ const COLUMNS = [
 
 	/* ---------- celular: a cena fica presa e a rolagem abre uma foto de cada vez ---------- */
 	@media (max-width: 860px) and (orientation: portrait), (max-height: 500px) and (orientation: landscape) {
-		:global(html) {
+		/* Só com a seção na tela: ligado sempre, o encaixe encurta a inércia do dedo na página toda. */
+		:global(html.-snap) {
 			scroll-snap-type: y proximity;
 		}
 
@@ -584,6 +585,7 @@ const COLUMNS = [
 		// O snap do navegador nem sempre segura um arremesso que vem de fora da seção.
 		// Aqui, a inércia do dedo que cruza uma parada termina nela; menu e toques não passam por isso.
 		const root = document.documentElement;
+		new IntersectionObserver(([entry]) => root.classList.toggle('-snap', entry.isIntersecting)).observe(section);
 		let coasting = false;
 		let lastY = scrollY;
 		let idle = 0;
