@@ -1,0 +1,421 @@
+---
+import { Image } from 'astro:assets';
+import sky from '../parallax/1.png';
+import sea from '../parallax/2.png';
+import pedestal from '../parallax/3.png';
+import walkway from '../parallax/4.png';
+import rocks from '../parallax/5.png';
+import Perfume from './Perfume.astro';
+
+// A cena cobre a tela mantendo 1672:941, então em telas altas ela é mais larga que o viewport.
+const layer = {
+	widths: [960, 1280, 1672],
+	sizes: 'max(100vw, 178vh)',
+	quality: 88,
+	loading: 'eager',
+	draggable: 'false',
+} as const;
+---
+
+<section class="hero" id="perfume" data-hero aria-label="Valentino">
+	<div class="stage">
+		<div class="scene">
+			<div class="layer" data-layer="sky">
+				<Image src={sky} alt="" {...layer} fetchpriority="high" />
+			</div>
+
+			<div class="layer title" data-layer="title">
+				<h1>Valentino</h1>
+			</div>
+
+			<div class="layer sea" data-layer="sea">
+				<Image src={sea} alt="" {...layer} />
+			</div>
+
+			<div class="layer" data-layer="set">
+				<Image class="pedestal" src={pedestal} alt="" {...layer} />
+				<div class="product">
+					<div class="shadow"></div>
+					<Perfume
+						alt="Frasco de perfume Valentino em vidro lapidado, com faixa violeta e tampa preta"
+					/>
+				</div>
+			</div>
+
+			<div class="layer" data-layer="walkway">
+				<Image src={walkway} alt="" {...layer} />
+			</div>
+
+			<div class="layer" data-layer="rocks">
+				<Image src={rocks} alt="" {...layer} />
+			</div>
+		</div>
+
+		<div class="veil" data-fade="veil"></div>
+
+		<button class="hint" type="button" data-fade="hint">
+			Role para ver
+			<svg viewBox="0 0 24 22" width="24" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+				<path d="M4 2l8 7 8-7" />
+				<path d="M4 12l8 7 8-7" />
+			</svg>
+		</button>
+		<p class="copy middle" data-fade="middle">Cada peça no seu lugar.</p>
+		<p class="copy outro" data-fade="outro">A noite começa aqui.</p>
+	</div>
+</section>
+
+<style>
+	.hero {
+		position: relative;
+		/* 420vh de animação + 100vh parado, sob a entrada da segunda dobra. */
+		height: 520vh;
+	}
+
+	.stage {
+		position: sticky;
+		top: 0;
+		height: 100vh;
+		height: 100svh;
+		overflow: hidden;
+		background: var(--night);
+	}
+
+	.scene {
+		position: absolute;
+		top: 50%;
+		left: 50%;
+		width: max(100vw, calc(100vh * 1672 / 941));
+		aspect-ratio: 1672 / 941;
+		translate: -50% -50%;
+	}
+
+	/* 61% é a altura do centro do pedestal: todo zoom converge para o perfume. */
+	.layer {
+		position: absolute;
+		inset: 0;
+		transform-origin: 50% 61%;
+		will-change: transform;
+		pointer-events: none;
+	}
+
+	.layer > :global(img) {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+	}
+
+	/* Transformações iniciais: valem antes do JS. */
+	[data-layer='sky'] {
+		transform: scale(1.1);
+	}
+	[data-layer='sea'] {
+		transform: translateY(2.4%) scale(1.2);
+	}
+	[data-layer='walkway'] {
+		transform: translateY(8%);
+	}
+	[data-layer='rocks'] {
+		transform: scale(1.06);
+	}
+
+	/* Dissolve o recorte irregular do mar no lago do fundo. */
+	.sea {
+		mask-image: radial-gradient(ellipse 49% 42% at 50% 62%, #000 62%, transparent 98%);
+	}
+
+	.title {
+		display: grid;
+		justify-items: center;
+		align-items: start;
+		padding-top: 11%;
+	}
+
+	h1 {
+		margin: 0;
+		font-family: var(--serif);
+		font-size: min(14.5vw, 27vh);
+		font-weight: 400;
+		line-height: 1;
+		letter-spacing: -0.01em;
+		text-transform: uppercase;
+		white-space: nowrap;
+		color: var(--light);
+	}
+
+	/* Reduz a partir do ponto em que o frasco apoia, para ele continuar no lugar. */
+	.layer > :global(.pedestal) {
+		transform: scale(0.78);
+		transform-origin: 50% 62.7%;
+	}
+
+	.product {
+		position: absolute;
+		left: 50%;
+		bottom: 36.9%;
+		width: 12.7%;
+		aspect-ratio: 691 / 1011;
+		translate: -50% 0;
+	}
+
+	.shadow {
+		position: absolute;
+		left: -8%;
+		right: -8%;
+		bottom: -2.5%;
+		height: 8%;
+		border-radius: 50%;
+		background: radial-gradient(closest-side, rgb(8 3 28 / 0.9), transparent);
+	}
+
+	.veil {
+		position: absolute;
+		inset: 0;
+		background: linear-gradient(to top, rgb(11 7 34 / 0.88), transparent 34%);
+		pointer-events: none;
+	}
+
+	.copy {
+		position: absolute;
+		margin: 0;
+		font-family: var(--serif);
+		font-size: clamp(1.5rem, 2.6vw, 2.75rem);
+		line-height: 1.2;
+		text-wrap: balance;
+	}
+
+	/* Centro da passarela. */
+	.hint {
+		position: absolute;
+		left: 50%;
+		bottom: 8svh;
+		translate: -50% 0;
+		display: grid;
+		justify-items: center;
+		gap: 0.5rem;
+		padding: 0.5rem 1rem;
+		border: 0;
+		background: radial-gradient(closest-side, rgb(11 7 34 / 0.6), transparent);
+		color: var(--light);
+		font: 500 1.25rem/1.2 var(--sans);
+		letter-spacing: 0.02em;
+		white-space: nowrap;
+		text-shadow: 0 1px 10px rgb(11 7 34 / 0.9);
+		cursor: pointer;
+	}
+
+	.hint:focus-visible {
+		outline: 2px solid var(--light);
+		outline-offset: 2px;
+		border-radius: 0.5rem;
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.hint path {
+			animation: descend 2s ease-in-out infinite;
+		}
+
+		.hint path + path {
+			animation-delay: 0.18s;
+		}
+	}
+
+	@keyframes descend {
+		0%,
+		60%,
+		100% {
+			transform: none;
+			opacity: 1;
+		}
+		30% {
+			transform: translateY(3px);
+			opacity: 0.55;
+		}
+	}
+
+	.middle,
+	.outro {
+		top: 40%;
+		max-width: 7em;
+		font-size: clamp(2rem, 4.4vw, 4.75rem);
+		line-height: 1.08;
+		opacity: 0;
+	}
+
+	/* Sombra macia atrás da frase: nuvens claras e pedras passam por trás dela. */
+	@media (min-aspect-ratio: 1/1) {
+		.middle,
+		.outro {
+			isolation: isolate;
+		}
+
+		.middle::before,
+		.outro::before {
+			content: '';
+			position: absolute;
+			inset: -45% -25%;
+			z-index: -1;
+			background: radial-gradient(closest-side, rgb(11 7 34 / 0.7), rgb(11 7 34 / 0.5) 45%, transparent);
+		}
+	}
+
+	.middle {
+		left: 8vw;
+	}
+
+	.outro {
+		right: 8vw;
+		text-align: right;
+	}
+
+	@media (max-aspect-ratio: 1/1) {
+		/* Aqui os textos ficam embaixo o tempo todo, então o véu não some. */
+		.veil {
+			opacity: 1 !important;
+		}
+
+		h1 {
+			font-size: 14.5vw;
+		}
+
+		.title {
+			padding-top: 9%;
+		}
+
+		.middle,
+		.outro {
+			inset: auto 7vw 6svh;
+			max-width: none;
+			text-align: center;
+		}
+	}
+</style>
+
+<script>
+	import { at, clamp, type Keys } from '../scripts/keyframes';
+
+	type Track = { x?: number; y: Keys; scale: Keys; opacity?: Keys };
+
+	// y em % da altura da cena; x é quanto a camada acompanha o ponteiro, em %.
+	// 0 → chegada | 0.35–0.6 → frasco aberto | 0.8–1 → frasco fechado, em close
+	const layers: Record<string, Track> = {
+		sky: { x: 0.25, scale: [[0, 1.1], [1, 1.22]], y: [[0, 0], [0.45, 2], [1, 0]] },
+		title: {
+			x: 0.4,
+			scale: [[0, 1], [0.32, 1.12]],
+			y: [[0, 0], [0.32, -9]],
+			opacity: [[0.14, 1], [0.3, 0]],
+		},
+		sea: { x: 0.5, scale: [[0, 1.2], [1, 1.5]], y: [[0, 2.4], [0.45, 6], [1, 4]] },
+		set: { x: 0.8, scale: [[0, 1], [0.45, 1.25], [0.65, 1.25], [1, 1.6]], y: [[0, 0], [0.4, 13], [0.65, 13], [1, 14]] },
+		walkway: { x: 1.2, scale: [[0, 1], [0.45, 1.4], [0.65, 1.4], [1, 1.9]], y: [[0, 8], [0.4, 22.5], [0.65, 22.5], [1, 27]] },
+		rocks: { x: 2, scale: [[0, 1.06], [0.5, 2.3]], y: [[0, 0], [0.5, 12]], opacity: [[0.3, 1], [0.48, 0]] },
+	};
+
+	// Quanto cada peça sobe, em % da própria altura.
+	const parts: Record<string, Keys> = {
+		cap: [[0.2, 0], [0.42, -141], [0.6, -141], [0.8, 0]],
+		sprayer: [[0.28, 0], [0.44, -45], [0.56, -45], [0.7, 0]],
+	};
+
+	const fades: Record<string, Keys> = {
+		hint: [[0.01, 1], [0.07, 0]],
+		veil: [[0.1, 1], [0.4, 0.35]],
+		middle: [[0.36, 0], [0.44, 1], [0.58, 1], [0.66, 0]],
+		outro: [[0.82, 0], [0.92, 1]],
+	};
+
+	function init(hero: HTMLElement) {
+		// Com movimento reduzido a cena segue só o scroll: sem inércia e sem ponteiro.
+		const calm = matchMedia('(prefers-reduced-motion: reduce)');
+		const find = (attr: string, name: string) =>
+			hero.querySelector<HTMLElement>(`[data-${attr}="${name}"]`)!;
+		const layerEls = Object.entries(layers).map(([n, t]) => [find('layer', n), t] as const);
+		const partEls = Object.entries(parts).map(([n, k]) => [find('part', n), k] as const);
+		const fadeEls = Object.entries(fades).map(([n, k]) => [find('fade', n), k] as const);
+
+		const target = { p: 0, x: 0, y: 0 };
+		const now = { p: 0, x: 0, y: 0 };
+		let frame = 0;
+		let last = 0;
+
+		const stage = hero.querySelector<HTMLElement>('.stage')!;
+		const getRange = () => hero.offsetHeight * (420 / 520) - stage.offsetHeight;
+
+		function readScroll() {
+			target.p = clamp(-hero.getBoundingClientRect().top / getRange());
+		}
+
+		function render() {
+			for (const [el, t] of layerEls) {
+				const depth = t.x ?? 0;
+				const x = -now.x * depth;
+				const y = at(t.y, now.p) - now.y * depth * 0.5;
+				el.style.transform = `translate3d(${x}%, ${y}%, 0) scale(${at(t.scale, now.p)})`;
+				if (t.opacity) el.style.opacity = String(at(t.opacity, now.p));
+			}
+			for (const [el, keys] of partEls) {
+				el.style.transform = `translate3d(0, ${at(keys, now.p)}%, 0)`;
+			}
+			for (const [el, keys] of fadeEls) {
+				const opacity = at(keys, now.p);
+				el.style.opacity = String(opacity);
+				el.style.visibility = opacity ? 'visible' : 'hidden';
+			}
+		}
+
+		function tick(time: number) {
+			const dt = Math.min(50, time - last);
+			last = time;
+			const ease = calm.matches ? 1 : 1 - Math.exp(-dt / 110);
+			let moving = false;
+			for (const k of ['p', 'x', 'y'] as const) {
+				const delta = target[k] - now[k];
+				if (Math.abs(delta) < 0.0002) now[k] = target[k];
+				else {
+					now[k] += delta * ease;
+					moving = true;
+				}
+			}
+			render();
+			frame = moving ? requestAnimationFrame(tick) : 0;
+		}
+
+		function wake() {
+			if (frame) return;
+			last = performance.now();
+			frame = requestAnimationFrame(tick);
+		}
+
+		const onScroll = () => {
+			readScroll();
+			wake();
+		};
+		addEventListener('scroll', onScroll, { passive: true });
+		addEventListener('resize', onScroll);
+
+		// O clique leva até o frasco aberto.
+		find('fade', 'hint').addEventListener('click', () => {
+			const top = hero.getBoundingClientRect().top + scrollY;
+			scrollTo({ top: top + getRange() * 0.5, behavior: calm.matches ? 'auto' : 'smooth' });
+		});
+
+		if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
+			hero.addEventListener('pointermove', (e) => {
+				if (calm.matches) return;
+				target.x = (e.clientX / innerWidth) * 2 - 1;
+				target.y = (e.clientY / innerHeight) * 2 - 1;
+				wake();
+			});
+		}
+
+		// Recarregar no meio da página não deve reproduzir a animação desde o início.
+		readScroll();
+		now.p = target.p;
+		render();
+	}
+
+	const hero = document.querySelector<HTMLElement>('[data-hero]');
+	if (hero) init(hero);
+</script>

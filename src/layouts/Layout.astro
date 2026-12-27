@@ -1,0 +1,76 @@
+---
+import SiteFooter from '../components/SiteFooter.astro';
+import SiteHeader from '../components/SiteHeader.astro';
+import '@fontsource-variable/bodoni-moda';
+import '@fontsource-variable/jost';
+import bodoni from '@fontsource-variable/bodoni-moda/files/bodoni-moda-latin-wght-normal.woff2?url';
+
+interface Props {
+	title?: string;
+	description?: string;
+}
+
+const {
+	title = 'Valentino',
+	description = 'Conheça a fragrância Valentino.',
+} = Astro.props;
+
+const base = Astro.site ?? Astro.url;
+const url = new URL(Astro.url.pathname, base);
+const cover = new URL('/og.jpg', base);
+---
+
+<!doctype html>
+<html lang="pt-BR">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="description" content={description} />
+		<meta name="theme-color" content="#0b0722" />
+		<link rel="preload" href={bodoni} as="font" type="font/woff2" crossorigin />
+		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+		<link rel="icon" href="/favicon.ico" sizes="32x32" />
+		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+		<meta name="generator" content={Astro.generator} />
+		<title>{title}</title>
+		<link rel="canonical" href={url} />
+		<meta property="og:type" content="website" />
+		<meta property="og:locale" content="pt_BR" />
+		<meta property="og:url" content={url} />
+		<meta property="og:title" content={title} />
+		<meta property="og:description" content={description} />
+		<meta property="og:image" content={cover} />
+		<meta property="og:image:width" content="1200" />
+		<meta property="og:image:height" content="630" />
+		<meta property="og:image:alt" content="Frasco de perfume Valentino sobre uma plataforma no mar, ao anoitecer" />
+		<meta name="twitter:card" content="summary_large_image" />
+	</head>
+	<body>
+		<SiteHeader />
+		<slot />
+		<SiteFooter />
+	</body>
+</html>
+
+<style is:global>
+	:root {
+		--night: #0b0722;
+		--light: #fbeee6;
+		--serif: 'Bodoni Moda Variable', 'Bodoni MT', Didot, serif;
+		--sans: 'Jost Variable', Futura, 'Century Gothic', sans-serif;
+	}
+
+	*,
+	*::before,
+	*::after {
+		box-sizing: border-box;
+	}
+
+	body {
+		margin: 0;
+		background: var(--night);
+		color: var(--light);
+		font-family: var(--sans);
+		-webkit-font-smoothing: antialiased;
+	}
+</style>

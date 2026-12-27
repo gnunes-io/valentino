@@ -1,0 +1,66 @@
+---
+import { Image } from 'astro:assets';
+import bottle from '../parallax/product/P1.png';
+import sprayer from '../parallax/product/P2.png';
+import cap from '../parallax/product/P3.png';
+
+// Frasco montado a partir das três peças. Ocupa a largura do elemento pai (proporção 691:1011).
+// data-part="sprayer" e data-part="cap" podem ser animados por quem usa o componente.
+interface Props {
+	alt?: string;
+}
+
+const { alt = '' } = Astro.props;
+const part = { quality: 92, loading: 'eager', draggable: 'false' } as const;
+---
+
+<div class="perfume">
+	<Image class="bottle" src={bottle} alt={alt} {...part} />
+	<div class="well">
+		<Image class="sprayer" src={sprayer} alt="" data-part="sprayer" {...part} />
+	</div>
+	<Image class="cap" src={cap} alt="" data-part="cap" {...part} />
+</div>
+
+<style>
+	.perfume {
+		position: relative;
+		width: 100%;
+		aspect-ratio: 691 / 1011;
+	}
+
+	.perfume img {
+		position: absolute;
+		display: block;
+		height: auto;
+	}
+
+	.bottle {
+		inset: 0;
+		width: 100%;
+	}
+
+	/* Termina na boca do frasco: a haste some ao entrar no gargalo. */
+	.well {
+		position: absolute;
+		left: 37.2%;
+		top: -96.3%;
+		width: 25.2%;
+		height: 100%;
+		overflow: hidden;
+	}
+
+	.sprayer {
+		left: 0;
+		top: 83%;
+		width: 100%;
+		will-change: transform;
+	}
+
+	.cap {
+		left: 27.1%;
+		top: -15.1%;
+		width: 45.4%;
+		will-change: transform;
+	}
+</style>

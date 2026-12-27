@@ -1,0 +1,530 @@
+---
+import { Image } from 'astro:assets';
+import dark from '../famosos/leonardodicaprio.png';
+import velvet from '../famosos/ronaldinhogaucho.png';
+import woods from '../famosos/robertPattinson.png';
+
+// Botão apenas demonstrativo: não leva a lugar nenhum, por decisão do projeto.
+const CTA = 'Ver a coleção';
+
+// Cada foto traz em cena os ingredientes da sua família: figos e uvas, lavanda, madeiras.
+// focus: ponto da foto mantido em quadro quando ela é cortada.
+const COLUMNS = [
+	{
+		idx: '001',
+		tag: 'Bergamota e frutas roxas',
+		name: ['Notas de', 'Saída'],
+		title: ['A primeira', 'impressão'],
+		photo: dark,
+		focus: '50% 8%',
+		tint: '#4a2170',
+	},
+	{
+		idx: '002',
+		tag: 'Lavanda, violeta e flor de íris',
+		name: ['Notas de', 'Corpo'],
+		title: ['O coração', 'da noite'],
+		photo: velvet,
+		focus: '50% 14%',
+		tint: '#33307f',
+	},
+	{
+		idx: '003',
+		tag: 'Baunilha, âmbar e madeiras nobres',
+		name: ['Notas de', 'Fundo'],
+		title: ['A presença', 'que permanece'],
+		photo: woods,
+		focus: '50% 5%',
+		tint: '#5b2a3c',
+	},
+];
+---
+
+<section class="colonnade" id="campanha" data-colonnade aria-label="Notas da fragrância">
+	<div class="strip" role="tablist" aria-label="Famílias de notas">
+		{
+			COLUMNS.map(({ idx, tag, name, photo, focus, tint }, i) => (
+				<div
+					class="col"
+					data-col
+					id={`tab-${idx}`}
+					role="tab"
+					tabindex={i === 0 ? 0 : -1}
+					aria-selected="false"
+					aria-controls={`painel-${idx}`}
+					aria-label={`${name.join(' ')}: ${tag}`}
+					style={`--tint: ${tint}; --focus: ${focus}`}
+				>
+					<div class="col__media" data-media>
+						<Image
+							src={photo}
+							alt=""
+							widths={[640, 941]}
+							sizes="(max-width: 860px) and (orientation: portrait) 100vw, 56vw"
+							quality={84}
+							loading="lazy"
+							draggable="false"
+						/>
+					</div>
+					<div class="col__cap">
+						<b>{idx}</b>
+						<span>{tag}</span>
+					</div>
+					<p class="col__name">
+						{name[0]}
+						<span>{name[1]}</span>
+					</p>
+				</div>
+			))
+		}
+	</div>
+
+	<div class="headline">
+		{
+			COLUMNS.map(({ idx, title }) => (
+				<div class="head" data-head id={`painel-${idx}`} role="tabpanel" aria-labelledby={`tab-${idx}`} inert>
+					<h2>
+						{title[0]}
+						<br />
+						{title[1]}
+					</h2>
+					<button class="pill" type="button">
+						{CTA} <span aria-hidden="true">→</span>
+					</button>
+				</div>
+			))
+		}
+	</div>
+</section>
+
+<style>
+	.colonnade {
+		--ink: var(--light);
+		--ink-2: #c3b3dd;
+		--line: rgb(205 180 255 / 0.18);
+		--accent: #b58cff;
+		--slide: 900ms;
+		--ease: cubic-bezier(0.76, 0, 0.18, 1);
+		position: relative;
+		height: 100vh;
+		height: 100svh;
+		overflow: hidden;
+		background: var(--night);
+		color: var(--ink);
+	}
+
+	/* ---------- colunas ---------- */
+	.strip {
+		position: absolute;
+		inset: 0;
+		display: flex;
+	}
+
+	.col {
+		position: relative;
+		flex: 1 1 0%;
+		min-width: 0;
+		overflow: hidden;
+		border-left: 1px solid var(--line);
+		background:
+			radial-gradient(120% 60% at 50% 108%, color-mix(in srgb, var(--tint) 75%, transparent), transparent 70%),
+			var(--night);
+		cursor: pointer;
+		outline: none;
+		transition: flex-grow var(--slide) var(--ease);
+	}
+
+	.col:first-child {
+		border-left: 0;
+	}
+
+	.col.-active {
+		flex-grow: 2.5;
+	}
+
+	.col::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		z-index: 3;
+		pointer-events: none;
+	}
+
+	.col:focus-visible::after {
+		box-shadow: inset 0 0 0 2px var(--accent);
+	}
+
+	/* A foto entra por baixo e sai por cima, recortada pela coluna. */
+	.col__media {
+		position: absolute;
+		inset: 0;
+		z-index: 1;
+		transform: translateY(101%);
+		transition: transform var(--slide) var(--ease);
+		will-change: transform;
+	}
+
+	.col__media.-in {
+		transform: translateY(0);
+	}
+
+	.col__media.-out {
+		transform: translateY(-101%);
+	}
+
+	/* Largura da coluna já aberta (2.5 / 4.5): a foto não muda de escala enquanto a coluna abre. */
+	.col__media :global(img) {
+		position: absolute;
+		top: 0;
+		left: 50%;
+		width: 55.7vw;
+		max-width: none;
+		height: 100%;
+		translate: -50% 0;
+		object-fit: cover;
+		object-position: var(--focus);
+	}
+
+	.col__media::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		background: linear-gradient(
+			to bottom,
+			rgb(11 7 34 / 0.6) 0%,
+			transparent 20%,
+			transparent 48%,
+			rgb(11 7 34 / 0.72) 76%,
+			rgb(11 7 34 / 0.94) 100%
+		);
+	}
+
+	.col__cap {
+		position: absolute;
+		top: 24px;
+		left: 24px;
+		right: 16px;
+		z-index: 2;
+		display: flex;
+		align-items: baseline;
+		gap: 10px;
+		font-size: 15px;
+		color: var(--ink);
+		opacity: 0;
+		transform: translateY(-6px);
+		transition:
+			opacity 0.5s ease 0.1s,
+			transform 0.5s var(--ease) 0.1s;
+	}
+
+	.col.-active .col__cap {
+		opacity: 1;
+		transform: none;
+	}
+
+	.col__cap b {
+		font-weight: 600;
+		font-variant-numeric: tabular-nums;
+		letter-spacing: 0.08em;
+	}
+
+	.col__name {
+		position: absolute;
+		left: 24px;
+		bottom: 28px;
+		right: 16px;
+		z-index: 2;
+		margin: 0;
+		font-family: var(--serif);
+		font-weight: 400;
+		font-size: clamp(18px, 1.7vw, 30px);
+		line-height: 1.1;
+		color: var(--ink-2);
+	}
+
+	.col__name span {
+		display: block;
+		color: var(--ink-2);
+		transition: color 0.4s ease;
+	}
+
+	.col.-active .col__name span {
+		color: var(--ink);
+	}
+
+	/* ---------- título: troca no mesmo movimento ---------- */
+	.headline {
+		position: absolute;
+		bottom: clamp(88px, 13vh, 150px);
+		left: 50%;
+		z-index: 5;
+		display: grid;
+		align-items: end;
+		width: min(92vw, 760px);
+		transform: translateX(-50%);
+		overflow: hidden;
+		pointer-events: none;
+		text-align: center;
+	}
+
+	/* Os três títulos dividem a mesma célula: a janela tem sempre a altura do maior. */
+	.head {
+		grid-area: 1 / 1;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 20px;
+		padding: 8px 0 6px;
+		transform: translateY(112%);
+		opacity: 0;
+		transition:
+			transform var(--slide) var(--ease),
+			opacity calc(var(--slide) * 0.7) ease;
+	}
+
+	.head.-in {
+		transform: translateY(0);
+		opacity: 1;
+	}
+
+	.head.-out {
+		transform: translateY(-112%);
+		opacity: 0;
+	}
+
+	.head h2 {
+		margin: 0;
+		font-family: var(--serif);
+		font-weight: 400;
+		font-size: clamp(26px, min(4.4vw, 8.5svh), 68px);
+		line-height: 1.04;
+		text-transform: uppercase;
+		text-wrap: balance;
+		text-shadow: 0 2px 24px rgb(11 7 34 / 0.7);
+	}
+
+	.pill {
+		display: inline-flex;
+		align-items: center;
+		gap: 9px;
+		padding: 11px 22px;
+		border: 1px solid rgb(251 238 230 / 0.35);
+		border-radius: 999px;
+		background: rgb(11 7 34 / 0.45);
+		backdrop-filter: blur(6px);
+		font-family: inherit;
+		font-size: 15px;
+		font-weight: 500;
+		line-height: inherit;
+		color: var(--ink);
+		cursor: pointer;
+		transition:
+			background 0.25s ease,
+			border-color 0.25s ease,
+			color 0.25s ease,
+			transform 0.2s ease;
+	}
+
+	.head.-in .pill {
+		pointer-events: auto;
+	}
+
+	.pill:hover,
+	.pill:focus-visible {
+		background: var(--ink);
+		border-color: var(--ink);
+		color: var(--night);
+		transform: translateY(-1px);
+	}
+
+	.pill:focus-visible {
+		outline: 2px solid var(--accent);
+		outline-offset: 3px;
+	}
+
+	/* ---------- telas estreitas: acordeão vertical ---------- */
+	@media (max-width: 860px) and (orientation: portrait) {
+		.strip {
+			flex-direction: column;
+		}
+
+		.col {
+			min-height: 58px;
+			border-left: 0;
+			border-top: 1px solid var(--line);
+		}
+
+		.col:first-child {
+			border-top: 0;
+		}
+
+		.col.-active {
+			flex-grow: 3.4;
+		}
+
+		/* 3.4 / 5.4 da altura */
+		.col__media :global(img) {
+			width: 100%;
+			height: 63svh;
+		}
+
+		.col .col__cap {
+			top: 16px;
+			left: 20px;
+			opacity: 1;
+			transform: none;
+		}
+
+		.col__name {
+			left: 20px;
+			bottom: 16px;
+			font-size: 18px;
+		}
+
+		/* O título acompanha a foto ativa: --after é o número de colunas fechadas abaixo dela. */
+		.headline {
+			bottom: calc(var(--after, 2) * 100svh / 5.4 + 72px);
+			transition: bottom var(--slide) var(--ease);
+		}
+
+		.head {
+			gap: 12px;
+		}
+	}
+
+	/* ---------- celular deitado: o título sai de cima do rosto ---------- */
+	@media (max-height: 500px) and (orientation: landscape) {
+		.headline {
+			/* Nas pontas, sobre as colunas fechadas e acima dos nomes; no meio, desce para livrar o rosto. */
+			--side: calc(var(--after, 2) - 1);
+			bottom: calc(24px + 52px * var(--side) * var(--side));
+			left: calc(50% + var(--side) * 26vw);
+			width: 44vw;
+			transition:
+				left var(--slide) var(--ease),
+				bottom var(--slide) var(--ease);
+		}
+
+		.head {
+			gap: 10px;
+		}
+
+		.head h2 {
+			font-size: 26px;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.col,
+		.col__media,
+		.head,
+		.headline {
+			transition-duration: 0.01ms;
+		}
+	}
+</style>
+
+<script>
+	const CAN_HOVER = matchMedia('(hover: hover) and (pointer: fine)').matches;
+
+	/** Muda de posição sem animar. */
+	function snapBack(el: HTMLElement) {
+		el.style.transition = 'none';
+		el.classList.remove('-out');
+		void el.offsetWidth;
+		el.style.transition = '';
+	}
+
+	// Ao terminar de sair por cima, a camada volta para baixo em silêncio: ela sempre entra subindo.
+	function armReset(el: HTMLElement) {
+		el.addEventListener('transitionend', (e) => {
+			if (e.target !== el || e.propertyName !== 'transform' || !el.classList.contains('-out')) return;
+			snapBack(el);
+		});
+	}
+
+	function enter(el: HTMLElement) {
+		if (el.classList.contains('-out')) snapBack(el);
+		el.classList.add('-in');
+	}
+
+	function exit(el: HTMLElement) {
+		el.classList.remove('-in');
+		el.classList.add('-out');
+	}
+
+	function init(section: HTMLElement) {
+		const heads = [...section.querySelectorAll<HTMLElement>('[data-head]')];
+		const items = [...section.querySelectorAll<HTMLElement>('[data-col]')].map((col, i) => ({
+			col,
+			media: col.querySelector<HTMLElement>('[data-media]')!,
+			head: heads[i],
+		}));
+		const n = items.length;
+		let active: number | null = null;
+
+		function setActive(i: number, focus = false) {
+			if (i !== active) {
+				if (active !== null) {
+					const prev = items[active];
+					prev.col.classList.remove('-active');
+					prev.col.setAttribute('aria-selected', 'false');
+					prev.col.tabIndex = -1;
+					prev.head.inert = true;
+					exit(prev.media);
+					exit(prev.head);
+				}
+				active = i;
+				section.style.setProperty('--after', String(n - 1 - i));
+				const next = items[i];
+				next.col.classList.add('-active');
+				next.col.setAttribute('aria-selected', 'true');
+				next.col.tabIndex = 0;
+				next.head.inert = false;
+				enter(next.media);
+				enter(next.head);
+			}
+			if (focus) items[i].col.focus();
+		}
+
+		items.forEach(({ col, media, head }, i) => {
+			armReset(media);
+			armReset(head);
+			if (CAN_HOVER) col.addEventListener('pointerenter', () => setActive(i));
+			col.addEventListener('click', () => setActive(i));
+			col.addEventListener('focus', () => setActive(i));
+			col.addEventListener('keydown', (e) => {
+				// Para cima e para baixo continuam rolando a página.
+				const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+				if (!step) return;
+				setActive((i + step + n) % n, true);
+				e.preventDefault();
+			});
+		});
+
+		// Recortadas pela coluna, as fotos fechadas só carregariam ao abrir: pede todas perto da seção.
+		const photos = new IntersectionObserver(
+			([entry]) => {
+				if (!entry.isIntersecting) return;
+				photos.disconnect();
+				for (const img of section.querySelectorAll('img')) img.loading = 'eager';
+			},
+			{ rootMargin: '200% 0px' },
+		);
+		photos.observe(section);
+
+		// A primeira foto sobe quando a seção aparece, não no carregamento da página.
+		const intro = new IntersectionObserver(
+			([entry]) => {
+				if (!entry.isIntersecting) return;
+				intro.disconnect();
+				if (active === null) setActive(0);
+			},
+			{ threshold: 0.35 },
+		);
+		intro.observe(section);
+	}
+
+	const section = document.querySelector<HTMLElement>('[data-colonnade]');
+	if (section) init(section);
+</script>

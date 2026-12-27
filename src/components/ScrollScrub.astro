@@ -1,0 +1,245 @@
+---
+import type { ImageMetadata } from 'astro';
+import { getImage, Image } from 'astro:assets';
+
+const files = import.meta.glob<{ default: ImageMetadata }>('../scrollscrub/frame_*.jpg', { eager: true });
+const frames = Object.keys(files)
+	.sort()
+	.map((path) => files[path].default);
+
+const urls = (width: number, quality: number) =>
+	Promise.all(
+		frames.map(async (src) => (await getImage({ src, width, format: 'webp', quality })).src),
+	);
+const [large, small] = await Promise.all([urls(1920, 76), urls(1280, 74)]);
+---
+
+<section class="scrub" id="ingredientes" data-scrub data-large={JSON.stringify(large)} data-small={JSON.stringify(small)}>
+	<div class="stage">
+		<Image
+			src={frames[0]}
+			alt="Perfume Valentino sobre uma superfície molhada, entre uvas, amoras, figos e lavanda, com fumaça violeta ao fundo"
+			widths={[1280, 1920]}
+			sizes="max(100vw, 178vh)"
+			quality={76}
+		/>
+		<canvas aria-hidden="true"></canvas>
+		<div class="dusk" data-dusk></div>
+		<div class="dusk -out" data-dusk-out></div>
+	</div>
+</section>
+
+<style>
+	.scrub {
+		position: relative;
+		height: 400vh;
+	}
+
+	.stage {
+		position: sticky;
+		top: 0;
+		/* vh, e não svh: com a barra do celular recolhida a cena continua cobrindo a tela. */
+		height: 100vh;
+		overflow: hidden;
+		background: var(--night);
+	}
+
+	.stage > :global(img),
+	canvas {
+		position: absolute;
+		inset: 0;
+		display: block;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+
+	/* Emenda com o fim escuro da segunda dobra e some quando a cena ocupa a tela. */
+	.dusk {
+		position: absolute;
+		inset: 0;
+		background: linear-gradient(to bottom, var(--night) 2%, rgb(11 7 34 / 0.6) 28%, transparent 70%);
+		pointer-events: none;
+	}
+
+	/* A mesma emenda na saída, para a quarta dobra. */
+	.dusk.-out {
+		rotate: 180deg;
+		opacity: 0;
+	}
+</style>
+
+<script>
+	import { clamp } from '../scripts/keyframes';
+
+	function init(section: HTMLElement) {
+		const stage = section.querySelector<HTMLElement>('.stage')!;
+		const canvas = section.querySelector('canvas')!;
+		const dusk = section.querySelector<HTMLElement>('[data-dusk]')!;
+		const duskOut = section.querySelector<HTMLElement>('[data-dusk-out]')!;
+		const ctx = canvas.getContext('2d', { alpha: false })!;
+		const calm = matchMedia('(prefers-reduced-motion: reduce)');
+
+		const pixels = Math.max(innerWidth, (innerHeight * 16) / 9) * Math.min(devicePixelRatio, 1.5);
+		const urls: string[] = JSON.parse(
+			(innerWidth > 900 && pixels > 1280 ? section.dataset.large : section.dataset.small)!,
+		);
+		const lastIndex = urls.length - 1;
+
+		// Todos os arquivos ficam na memória comprimidos (~11 MB). Decodificados seriam ~500 MB,
+		// então só ficam prontos os vizinhos da posição atual e uma âncora a cada 8 quadros.
+		const NEAR = 7;
+		const blobs: (Blob | undefined)[] = new Array(urls.length);
+		const bitmaps = new Map<number, ImageBitmap>();
+		const decoding = new Set<number>();
+		let active = false;
+
+		let target = 0;
+		let now = 0;
+		let last = 0;
+		let raf = 0;
+		let drawn = -1;
+		let loading = false;
+
+		/** Quadro carregado mais próximo do pedido. */
+		function nearest(index: number) {
+			for (let d = 0; d <= lastIndex; d++) {
+				if (bitmaps.has(index - d)) return index - d;
+				if (bitmaps.has(index + d)) return index + d;
+			}
+			return -1;
+		}
+
+		function draw() {
+			const index = nearest(Math.round(now * lastIndex));
+			if (index < 0 || index === drawn) return;
+			const image = bitmaps.get(index)!;
+			const { width, height } = canvas;
+			const scale = Math.max(width / image.width, height / image.height);
+			const w = image.width * scale;
+			const h = image.height * scale;
+			ctx.drawImage(image, (width - w) / 2, (height - h) / 2, w, h);
+			canvas.style.visibility = 'visible';
+			drawn = index;
+		}
+
+		const distance = (i: number) => Math.abs(i - target * lastIndex);
+		const wanted = (i: number) =>
+			active && (distance(i) <= NEAR || i % 8 === 0 || i === lastIndex);
+
+		/** Decodifica o que falta, do mais próximo ao mais distante, e libera o resto. */
+		function prepare() {
+			for (const [i, bitmap] of bitmaps) {
+				if (wanted(i)) continue;
+				bitmap.close();
+				bitmaps.delete(i);
+			}
+			const missing = urls
+				.map((_, i) => i)
+				.filter((i) => blobs[i] && wanted(i) && !bitmaps.has(i) && !decoding.has(i))
+				.sort((a, b) => distance(a) - distance(b));
+			for (const i of missing.slice(0, Math.max(0, 4 - decoding.size))) {
+				decoding.add(i);
+				createImageBitmap(blobs[i]!)
+					.then((bitmap) => {
+						if (wanted(i)) bitmaps.set(i, bitmap);
+						else bitmap.close();
+					})
+					// Sem este quadro, o vizinho mais próximo o substitui.
+					.catch(() => (blobs[i] = undefined))
+					.finally(() => {
+						decoding.delete(i);
+						prepare();
+						wake();
+					});
+			}
+		}
+
+		async function load() {
+			if (loading) return;
+			loading = true;
+			// Do esparso ao denso: o scrub já responde com poucos quadros e ganha fluidez depois.
+			const order = new Set([0, lastIndex]);
+			for (const step of [8, 4, 2, 1]) for (let i = 0; i <= lastIndex; i += step) order.add(i);
+			// Só o que falta: ao voltar à seção, tenta de novo o que a rede derrubou.
+			const queue = [...order].filter((i) => !blobs[i]);
+			const worker = async () => {
+				for (let i = queue.shift(); i !== undefined; i = queue.shift()) {
+					try {
+						const response = await fetch(urls[i]);
+						if (!response.ok) continue;
+						blobs[i] = await response.blob();
+						prepare();
+					} catch {
+						// Falha de rede: segue sem este quadro.
+					}
+				}
+			};
+			await Promise.all(Array.from({ length: 6 }, worker));
+			loading = false;
+		}
+
+		function readScroll() {
+			const top = section.getBoundingClientRect().top;
+			const range = section.offsetHeight - stage.offsetHeight;
+			target = clamp(-top / range);
+			// Só clareia no último terço da entrada, para a emenda não aparecer.
+			dusk.style.opacity = String(clamp((top / stage.offsetHeight) * 3));
+			duskOut.style.opacity = String(clamp(((-top - range) / stage.offsetHeight) * 3));
+		}
+
+		function tick(time: number) {
+			const dt = Math.min(50, time - last);
+			last = time;
+			const delta = target - now;
+			now = calm.matches || Math.abs(delta) < 0.0005 ? target : now + delta * (1 - Math.exp(-dt / 90));
+			draw();
+			raf = now === target ? 0 : requestAnimationFrame(tick);
+		}
+
+		function wake() {
+			if (raf) return;
+			last = performance.now();
+			raf = requestAnimationFrame(tick);
+		}
+
+		function resize() {
+			const dpr = Math.min(devicePixelRatio, 1.5);
+			canvas.width = Math.round(stage.clientWidth * dpr);
+			canvas.height = Math.round(stage.clientHeight * dpr);
+			drawn = -1;
+			readScroll();
+			draw();
+		}
+
+		canvas.style.visibility = 'hidden';
+		new ResizeObserver(resize).observe(stage);
+		addEventListener(
+			'scroll',
+			() => {
+				readScroll();
+				if (active) prepare();
+				wake();
+			},
+			{ passive: true },
+		);
+		// Começa a baixar cerca de três telas antes de a seção aparecer.
+		// Longe da seção, libera os quadros decodificados.
+		new IntersectionObserver(
+			([entry]) => {
+				active = entry.isIntersecting;
+				if (active) load();
+				prepare();
+			},
+			{ rootMargin: '300% 0px' },
+		).observe(section);
+
+		addEventListener('online', () => active && load());
+
+		readScroll();
+		now = target;
+	}
+
+	const section = document.querySelector<HTMLElement>('[data-scrub]');
+	if (section) init(section);
+</script>

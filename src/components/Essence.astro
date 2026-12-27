@@ -1,0 +1,519 @@
+---
+import { Image } from 'astro:assets';
+import sky from '../parallax/1.png';
+import Perfume from './Perfume.astro';
+
+const families = [
+	{
+		name: 'Saída',
+		notes: [
+			{ name: 'bergamota', color: '#e6dc92' },
+			{ name: 'frutas roxas', color: '#bd86f5' },
+		],
+	},
+	{
+		name: 'Corpo',
+		notes: [
+			{ name: 'lavanda', color: '#d3bfff' },
+			{ name: 'violeta', color: '#b593ff' },
+			{ name: 'flor de íris', color: '#9fabff' },
+		],
+	},
+	{
+		name: 'Fundo',
+		notes: [
+			{ name: 'baunilha', color: '#f5e3bb' },
+			{ name: 'âmbar', color: '#f2b45c' },
+			{ name: 'madeiras nobres', color: '#d79a70' },
+		],
+	},
+];
+---
+
+<section class="essence" data-essence aria-labelledby="essence-title">
+	<span class="anchor" id="notas"></span>
+	<div class="stage" data-stage>
+		<div class="backdrop" data-backdrop>
+			<div class="sky" data-sky>
+				<Image src={sky} alt="" widths={[960, 1280, 1672]} sizes="max(100vw, 178vh)" quality={88} loading="eager" />
+			</div>
+			<div class="shade"></div>
+		</div>
+
+		<div class="bottle" data-bottle>
+			<Perfume />
+		</div>
+		<div class="floor" data-floor></div>
+
+		<canvas data-canvas aria-hidden="true"></canvas>
+
+		<div class="copy">
+			<h2 id="essence-title" data-title>Valentino</h2>
+			<p class="subtitle" data-text>Uma fragrância intensa, sofisticada e magnética.</p>
+			<dl>
+				{
+					families.map(({ name, notes }) => (
+						<div class="family" data-family data-colors={notes.map((n) => n.color).join()}>
+							<dt data-text>{name}</dt>
+							<dd data-text>
+								{notes.map((note, i) => (
+									<>
+										{i > 0 && ', '}
+										<span style={`color: ${note.color}`}>{note.name}</span>
+									</>
+								))}
+							</dd>
+						</div>
+					))
+				}
+			</dl>
+		</div>
+	</div>
+</section>
+
+<style>
+	/* Começa enquanto o hero ainda está fixo, para receber o frasco sem corte. */
+	.essence {
+		position: relative;
+		height: 480vh;
+		margin-top: calc(-100vh - 100svh);
+		pointer-events: none;
+	}
+
+	/* O link do menu chega com os textos já formados (~93% dos 380vh de animação). */
+	.anchor {
+		position: absolute;
+		top: 353vh;
+	}
+
+	.stage {
+		--bottle: min(60svh, 34vw);
+		position: sticky;
+		top: 0;
+		height: 100vh;
+		height: 100svh;
+		overflow: hidden;
+	}
+
+	.backdrop {
+		position: absolute;
+		inset: 0;
+		overflow: hidden;
+		background: var(--night);
+	}
+
+	.sky {
+		position: absolute;
+		top: 50%;
+		left: 50%;
+		width: max(100vw, calc(100vh * 1672 / 941));
+		aspect-ratio: 1672 / 941;
+		translate: -50% -50%;
+		will-change: transform;
+	}
+
+	.sky :global(img) {
+		display: block;
+		width: 100%;
+		height: 100%;
+	}
+
+	.shade {
+		position: absolute;
+		inset: 0;
+		background:
+			linear-gradient(to top, var(--night), transparent 30%),
+			linear-gradient(90deg, rgb(14 6 36 / 0.42) 0%, rgb(14 6 36 / 0.62) 30%, rgb(14 6 36 / 0.93) 58%);
+	}
+
+	.bottle {
+		position: absolute;
+		left: 22%;
+		top: 65%;
+		width: var(--bottle);
+		translate: -50% -50%;
+		rotate: 8deg;
+		will-change: transform;
+	}
+
+	/* Dissolve a base do frasco no escuro, para a emenda com a próxima dobra. */
+	.floor {
+		position: absolute;
+		inset: auto 0 0;
+		height: 24%;
+		background: linear-gradient(to top, var(--night) 4%, transparent);
+		pointer-events: none;
+	}
+
+	/* Acima do texto, para as partículas cintilarem sobre as letras. */
+	canvas {
+		z-index: 1;
+		pointer-events: none;
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+	}
+
+	.copy {
+		position: absolute;
+		left: 47%;
+		right: 5%;
+		top: 50%;
+		translate: 0 -50%;
+	}
+
+	h2,
+	p,
+	dl,
+	dd {
+		margin: 0;
+	}
+
+	/* --reveal vai de -25 a 100: o texto nítido surge atrás da frente de partículas. */
+	[data-title],
+	[data-text] {
+		--reveal: 100;
+		mask-image: linear-gradient(
+			90deg,
+			#000 calc(var(--reveal) * 1%),
+			transparent calc(var(--reveal) * 1% + 25%)
+		);
+	}
+
+	h2 {
+		width: max-content;
+		font-family: var(--serif);
+		font-size: min(8vw, 21svh);
+		font-weight: 400;
+		line-height: 1.1;
+		letter-spacing: -0.01em;
+		text-transform: uppercase;
+		white-space: nowrap;
+		color: #a983ee;
+	}
+
+	.subtitle {
+		max-width: 24em;
+		margin-top: 1.2svh;
+		font-family: var(--serif);
+		font-size: clamp(1.25rem, 1.75vw, 2.25rem);
+		line-height: 1.3;
+		text-wrap: balance;
+		color: var(--light);
+	}
+
+	dl {
+		margin-top: 5svh;
+	}
+
+	.family {
+		display: grid;
+		grid-template-columns: 6.5em 1fr;
+		align-items: baseline;
+		padding: 2.1svh 0 2.3svh;
+		font-size: clamp(1rem, 1.2vw, 1.7rem);
+	}
+
+	dt {
+		width: max-content;
+		color: #c8b8e6;
+	}
+
+	dd {
+		font-family: var(--serif);
+		font-size: 1.6em;
+		line-height: 1.25;
+	}
+
+	@media (max-aspect-ratio: 1/1) {
+		.stage {
+			--bottle: min(52vw, 32svh);
+		}
+
+		.bottle {
+			left: 34%;
+			top: 32%;
+		}
+
+		.shade {
+			background: linear-gradient(to top, var(--night) 25%, rgb(14 6 36 / 0.86) 50%, rgb(14 6 36 / 0.35));
+		}
+
+		.copy {
+			left: 6%;
+			right: 6%;
+			top: auto;
+			bottom: 4svh;
+			translate: none;
+		}
+
+		h2 {
+			font-size: min(14.4vw, 11svh);
+		}
+
+		dl {
+			margin-top: 1.5svh;
+		}
+
+		.family {
+			grid-template-columns: 4.5em 1fr;
+			padding: 1.3svh 0;
+		}
+
+		dd {
+			font-size: 1.25em;
+		}
+	}
+
+	/* Celular deitado: sem isto o nome sai pelo topo da tela. */
+	@media (min-aspect-ratio: 1/1) and (max-height: 430px) {
+		.subtitle {
+			font-size: 1rem;
+		}
+
+		dl {
+			margin-top: 3svh;
+		}
+
+		.family {
+			padding: 1.6svh 0;
+			font-size: 0.8rem;
+		}
+	}
+
+	/* Telas baixas: o frasco encolhe para não ficar atrás do nome. */
+	@media (max-aspect-ratio: 1/1) and (max-height: 740px) {
+		.stage {
+			--bottle: min(52vw, 27svh);
+		}
+
+		.bottle {
+			top: 28%;
+		}
+	}
+</style>
+
+<script>
+	import { at, clamp, mix, smooth, type Keys } from '../scripts/keyframes';
+	import { createSpray } from '../scripts/spray';
+
+	// 0–0.28 → o frasco vem do hero e abre | 0.29 → borrifa | 0.3–0.9 → os textos se formam
+	const MOVE: [number, number] = [0, 0.27];
+	const TILT = 8;
+	const backdropFade: Keys = [[0, 0], [0.13, 1]];
+	const capLift: Keys = [[0.1, 0], [0.26, -260]];
+	const capFade: Keys = [[0.17, 1], [0.25, 0]];
+	const press: Keys = [[0.26, 0], [0.29, 3.5], [0.34, 3.5], [0.4, 0]];
+	const mist: Keys = [[0.285, 0], [0.33, 1], [0.6, 0.85], [0.85, 0.55], [1, 0.5]];
+	const titleReveal: Keys = [[0.46, -25], [0.66, 100]];
+	const subtitleStart = 0.45;
+	const familyStart = (i: number) => 0.5 + i * 0.06;
+	const revealAfter = (start: number): Keys => [[start + 0.1, -25], [start + 0.26, 100]];
+
+	// Bico do borrifador em relação ao centro do frasco, em larguras do frasco.
+	const NOZZLE = { x: 54 / 691, y: -600 / 691 };
+	// Centro do anel de luz na imagem do céu.
+	const RING_Y = 0.393;
+
+	function init(section: HTMLElement) {
+		const $ = (selector: string) => section.querySelector<HTMLElement>(selector)!;
+		const stage = $('[data-stage]');
+		const backdrop = $('[data-backdrop]');
+		const sky = $('[data-sky]');
+		const bottle = $('[data-bottle]');
+		const floor = $('[data-floor]');
+		const cap = $('[data-part="cap"]');
+		const sprayer = $('[data-part="sprayer"]');
+		const copy = $('.copy');
+		const title = $('[data-title]');
+		const subtitle = $('.subtitle');
+		const families = [...section.querySelectorAll<HTMLElement>('[data-family]')];
+		const heroProduct = document.querySelector<HTMLElement>('[data-hero] .product');
+		const calm = matchMedia('(prefers-reduced-motion: reduce)');
+
+		const reveals: [HTMLElement, Keys][] = [
+			[title, titleReveal],
+			[subtitle, revealAfter(subtitleStart)],
+		];
+		const texts = [{ el: subtitle, start: subtitleStart }];
+		families.forEach((family, i) => {
+			for (const el of family.querySelectorAll<HTMLElement>('[data-text]')) {
+				reveals.push([el, revealAfter(familyStart(i))]);
+				texts.push({ el, start: familyStart(i) });
+			}
+		});
+
+		const canvas = $('[data-canvas]') as HTMLCanvasElement;
+		let spray: ReturnType<typeof createSpray> = null;
+		function startSpray() {
+			try {
+				spray = createSpray(canvas);
+			} catch (error) {
+				// Sem WebGL o texto e o frasco continuam funcionando.
+				console.warn('Partículas indisponíveis:', error);
+			}
+		}
+		startSpray();
+		// O navegador pode tomar a GPU de volta (aba em segundo plano no celular).
+		canvas.addEventListener('webglcontextlost', (e) => {
+			e.preventDefault();
+			spray = null;
+		});
+		canvas.addEventListener('webglcontextrestored', () => {
+			startSpray();
+			measure();
+			update();
+		});
+
+		let target = 0;
+		let now = 0;
+		let time = 0;
+		let last = 0;
+		let frame = 0;
+		let visible = false;
+		// As letras só podem ser amostradas com a fonte certa carregada.
+		let fontsReady = false;
+		let layout = { w: 1, h: 1, x: 0, y: 0, bottle: 1, skyW: 1, skyH: 1 };
+
+		const nozzleAt = (x: number, y: number, width: number, degrees: number) => {
+			const a = (degrees * Math.PI) / 180;
+			const nx = NOZZLE.x * width;
+			const ny = NOZZLE.y * width;
+			return { x: x + nx * Math.cos(a) - ny * Math.sin(a), y: y + nx * Math.sin(a) + ny * Math.cos(a) };
+		};
+
+		function measure() {
+			const w = stage.clientWidth;
+			const h = stage.clientHeight;
+			if (!w || !h) return;
+			layout = {
+				w,
+				h,
+				x: bottle.offsetLeft,
+				y: bottle.offsetTop,
+				bottle: bottle.offsetWidth,
+				skyW: sky.offsetWidth,
+				skyH: sky.offsetHeight,
+			};
+			if (!fontsReady) return;
+			spray?.build({
+				title,
+				texts,
+				ribbons: families.map((el, i) => ({
+					el,
+					start: 0.38 + i * 0.07,
+					colors: el.dataset.colors!.split(','),
+				})),
+				nozzle: nozzleAt(layout.x, layout.y, layout.bottle, TILT),
+			});
+		}
+
+		function readScroll() {
+			const top = section.getBoundingClientRect().top;
+			target = clamp(-top / (section.offsetHeight - stage.offsetHeight));
+		}
+
+		function render() {
+			const p = now;
+			const active = p > 0;
+			stage.style.opacity = active ? '1' : '0';
+			// Invisível, o texto não pode capturar o ponteiro sobre o hero.
+			copy.style.pointerEvents = active ? 'auto' : '';
+			if (heroProduct) heroProduct.style.visibility = active ? 'hidden' : '';
+			if (!active) return;
+
+			const { w, h } = layout;
+			const move = smooth(clamp((p - MOVE[0]) / (MOVE[1] - MOVE[0])));
+
+			// Parte exatamente de onde o frasco do hero está na tela.
+			let x = layout.x;
+			let y = layout.y;
+			let scale = 1;
+			if (heroProduct && move < 1) {
+				const from = heroProduct.getBoundingClientRect();
+				const origin = stage.getBoundingClientRect();
+				x = mix(from.left + from.width / 2 - origin.left, x, move);
+				y = mix(from.top + from.height / 2 - origin.top, y, move);
+				scale = mix(from.width / layout.bottle, 1, move);
+			}
+			const tilt = TILT * move;
+			bottle.style.transform = `translate3d(${x - layout.x}px, ${y - layout.y}px, 0) scale(${scale})`;
+			bottle.style.rotate = `${tilt}deg`;
+			cap.style.transform = `translate3d(0, ${at(capLift, p)}%, 0) rotate(${at(capLift, p) * -0.06}deg)`;
+			cap.style.opacity = String(at(capFade, p));
+			sprayer.style.transform = `translate3d(0, ${at(press, p)}%, 0)`;
+
+			// O anel do céu acompanha o frasco e vira a sua auréola.
+			const { skyH } = layout;
+			const follow = smooth(clamp((p - 0.07) / 0.24));
+			const skyScale = mix(1.22, 1.95, follow) + p * 0.08;
+			const startY = 0.11 * skyH * (1 - 1.22);
+			const endX = layout.x + layout.bottle * 0.08 - w / 2;
+			const endY = layout.y - layout.bottle * 0.12 - h / 2 - (RING_Y - 0.5) * skyH * skyScale;
+			sky.style.transform = `translate3d(${endX * follow}px, ${mix(startY, endY, follow)}px, 0) scale(${skyScale})`;
+			backdrop.style.opacity = floor.style.opacity = String(at(backdropFade, p));
+
+			for (const [el, keys] of reveals) el.style.setProperty('--reveal', String(at(keys, p)));
+			if (!visible) return;
+			spray?.render({
+				progress: p,
+				time,
+				nozzle: nozzleAt(x, y, layout.bottle * scale, tilt),
+				mist: at(mist, p),
+			});
+		}
+
+		function tick(stamp: number) {
+			const dt = Math.min(50, stamp - last);
+			last = stamp;
+			const delta = target - now;
+			now = calm.matches || Math.abs(delta) < 0.0002 ? target : now + delta * (1 - Math.exp(-dt / 110));
+			// Com movimento reduzido nada se move sozinho: só o scroll conduz a borrifada.
+			if (!calm.matches) time += dt / 1000;
+			render();
+			const alive = visible && now > 0 && !calm.matches;
+			frame = alive || now !== target ? requestAnimationFrame(tick) : 0;
+		}
+
+		function wake() {
+			if (frame) return;
+			last = performance.now();
+			frame = requestAnimationFrame(tick);
+		}
+
+		const update = () => {
+			readScroll();
+			wake();
+		};
+
+		addEventListener('scroll', update, { passive: true });
+		new IntersectionObserver(([entry]) => {
+			visible = entry.isIntersecting;
+			update();
+		}).observe(stage);
+
+		let resizing = 0;
+		new ResizeObserver(() => {
+			clearTimeout(resizing);
+			resizing = window.setTimeout(() => {
+				if (stage.clientWidth === layout.w && stage.clientHeight === layout.h) return;
+				measure();
+				update();
+			}, 120);
+		}).observe(stage);
+
+		readScroll();
+		now = target;
+		measure();
+		render();
+		document.fonts.ready.then(() => {
+			fontsReady = true;
+			measure();
+			update();
+		});
+	}
+
+	const section = document.querySelector<HTMLElement>('[data-essence]');
+	if (section) init(section);
+</script>
